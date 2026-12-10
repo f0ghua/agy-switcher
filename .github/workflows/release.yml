@@ -4,6 +4,11 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release (e.g. v0.1.0)"
+        required: true
 
 permissions:
   contents: write
@@ -37,27 +42,27 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: Build Linux release archives
+      - name: Build static Linux binaries
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p dist
           for arch in amd64 arm64; do
-            stage="dist/agy-switcher-linux-${arch}"
-            mkdir -p "${stage}"
+            out="dist/agy-switcher-linux-${arch}"
             CGO_ENABLED=0 GOOS=linux GOARCH="${arch}" \
               go build -trimpath -ldflags="-s -w" \
-              -o "${stage}/agy-switcher" ./cmd/agy-switcher
-            cp README.md "${stage}/README.md"
-            tar -C dist -czf "dist/agy-switcher-linux-${arch}.tar.gz" "agy-switcher-linux-${arch}"
+              -o "${out}" ./cmd/agy-switcher
+            chmod 755 "${out}"
+            file "${out}"
           done
-          (cd dist && sha256sum agy-switcher-linux-*.tar.gz > SHA256SUMS.txt)
+          (cd dist && sha256sum agy-switcher-linux-amd64 agy-switcher-linux-arm64 > SHA256SUMS.txt)
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
           generate_release_notes: true
           files: |
-            dist/agy-switcher-linux-amd64.tar.gz
-            dist/agy-switcher-linux-arm64.tar.gz
+            dist/agy-switcher-linux-amd64
+            dist/agy-switcher-linux-arm64
             dist/SHA256SUMS.txt
