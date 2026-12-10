@@ -1,0 +1,8 @@
+# Compiled binary
+/agy-switcher
+
+# Sensitive export / vault files
+*.agy
+vault-v1.json
+operation.lock
+*.tmp
